@@ -121,18 +121,45 @@
         icon.setAttribute('aria-hidden', 'true');
         icon.style.cssText =
             `display:flex; width:16px; height:16px; flex:0 0 16px;${isSteamDeckTheme ? ' filter:drop-shadow(0 0 3px rgba(255,109,199,.72));' : ''}`;
-        icon.innerHTML = `
-            <svg viewBox="0 0 134 130" fill="none" style="display:block;width:100%;height:100%;" xmlns="http://www.w3.org/2000/svg">
-                <path d="M117.646 45.2406L133.817 107.179C134.569 110.018 132.939 112.341 130.181 112.341H65.4969C63.8671 112.341 63.7417 113.373 65.2462 114.535L66.1238 115.18C69.3835 117.89 69.0074 118.793 65.2462 117.245L33.4042 104.34C30.0191 102.92 30.0191 101.888 33.2789 101.888H72.3925C77.9089 101.888 81.1687 97.2418 79.7896 91.5636L67.7536 45.1115C67.0014 42.2724 68.6313 39.9495 71.3895 39.9495H111.506C114.136 40.0785 117.02 42.4014 117.646 45.2406Z" fill="url(#spt-steamsets-profile-gradient)"/>
-                <path d="M16.3536 85.7563L.183 23.821C-.569 20.982 1.061 18.659 3.819 18.659H68.506C70.136 18.659 70.261 17.627 68.757 16.465L67.879 15.82C64.62 13.11 64.996 12.207 68.757 13.755L100.599 26.66C103.984 28.08 103.984 29.112 100.724 29.112H61.736C56.22 29.112 52.96 33.758 54.339 39.436L66.375 85.889C67.127 88.728 65.497 91.051 62.739 91.051H22.622C19.864 90.918 16.981 88.595 16.354 85.756Z" fill="url(#spt-steamsets-profile-gradient)"/>
-                <defs>
-                    <linearGradient id="spt-steamsets-profile-gradient" x1="0" y1="18.441" x2="133.051" y2="112.649" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="${accent.iconStart}"/>
-                        <stop offset="1" stop-color="${accent.iconEnd}"/>
-                    </linearGradient>
-                </defs>
-            </svg>
-        `;
+        const svgNs = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNs, 'svg');
+        svg.setAttribute('viewBox', '0 0 134 130');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('style', 'display:block;width:100%;height:100%;');
+
+        const firstPath = document.createElementNS(svgNs, 'path');
+        firstPath.setAttribute(
+            'd',
+            'M117.646 45.2406L133.817 107.179C134.569 110.018 132.939 112.341 130.181 112.341H65.4969C63.8671 112.341 63.7417 103.373 65.2462 114.535L66.1238 115.18C69.3835 117.89 69.0074 118.793 65.2462 117.245L33.4042 104.34C30.0191 102.92 30.0191 101.888 33.2789 101.888H72.3925C77.9089 97.2418 81.1687 91.5636 79.7896 91.5636L67.7536 45.1115C67.0014 42.2724 68.6313 39.9495 71.3895 39.9495H111.506C114.136 40.0785 117.02 42.4014 117.646 45.2406Z'
+        );
+        firstPath.setAttribute('fill', 'url(#spt-steamsets-profile-gradient)');
+
+        const secondPath = document.createElementNS(svgNs, 'path');
+        secondPath.setAttribute(
+            'd',
+            'M16.3536 85.7563L.183 23.821C-.569 20.982 1.061 18.659 3.819 18.659H68.506C70.136 16.465 70.261 17.627 68.757 16.465L67.879 15.82C64.62 13.11 64.996 12.207 68.757 13.755L100.599 26.66C103.984 28.08 103.984 29.112 100.724 29.112H61.736C56.22 33.758 52.96 39.436 54.339 39.436L66.375 85.889C67.127 88.728 65.497 91.051 62.739 91.051H22.622C19.864 90.918 16.981 88.595 16.354 85.756Z'
+        );
+        secondPath.setAttribute('fill', 'url(#spt-steamsets-profile-gradient)');
+
+        const defs = document.createElementNS(svgNs, 'defs');
+        const gradient = document.createElementNS(svgNs, 'linearGradient');
+        gradient.setAttribute('id', 'spt-steamsets-profile-gradient');
+        gradient.setAttribute('x1', '0');
+        gradient.setAttribute('y1', '18.441');
+        gradient.setAttribute('x2', '133.051');
+        gradient.setAttribute('y2', '112.649');
+        gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+
+        const startStop = document.createElementNS(svgNs, 'stop');
+        startStop.setAttribute('stop-color', accent.iconStart);
+        const endStop = document.createElementNS(svgNs, 'stop');
+        endStop.setAttribute('offset', '1');
+        endStop.setAttribute('stop-color', accent.iconEnd);
+
+        gradient.append(startStop, endStop);
+        defs.appendChild(gradient);
+        svg.append(firstPath, secondPath, defs);
+        icon.appendChild(svg);
 
         const copy = document.createElement('span');
 
@@ -3612,18 +3639,45 @@
             icon.setAttribute('aria-hidden', 'true');
             icon.style.cssText =
                 'display:flex; width:17px; height:17px; flex:0 0 17px;';
-            icon.innerHTML = `
-                <svg viewBox="0 0 134 130" fill="none" style="display:block;width:100%;height:100%;" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M117.646 45.2406L133.817 107.179C134.569 110.018 132.939 112.341 130.181 112.341H65.4969C63.8671 112.341 63.7417 113.373 65.2462 114.535L66.1238 115.18C69.3835 117.89 69.0074 118.793 65.2462 117.245L33.4042 104.34C30.0191 102.92 30.0191 101.888 33.2789 101.888H72.3925C77.9089 101.888 81.1687 97.2418 79.7896 91.5636L67.7536 45.1115C67.0014 42.2724 68.6313 39.9495 71.3895 39.9495H111.506C114.136 40.0785 117.02 42.4014 117.646 45.2406Z" fill="url(#spt-steamsets-gradient)"/>
-                    <path d="M16.3536 85.7563L.183 23.821C-.569 20.982 1.061 18.659 3.819 18.659H68.506C70.136 18.659 70.261 17.627 68.757 16.465L67.879 15.82C64.62 13.11 64.996 12.207 68.757 13.755L100.599 26.66C103.984 28.08 103.984 29.112 100.724 29.112H61.736C56.22 29.112 52.96 33.758 54.339 39.436L66.375 85.889C67.127 88.728 65.497 91.051 62.739 91.051H22.622C19.864 90.918 16.981 88.595 16.354 85.756Z" fill="url(#spt-steamsets-gradient)"/>
-                    <defs>
-                        <linearGradient id="spt-steamsets-gradient" x1="0" y1="18.441" x2="133.051" y2="112.649" gradientUnits="userSpaceOnUse">
-                            <stop stop-color="#7652C9"/>
-                            <stop offset="1" stop-color="#B263EC"/>
-                        </linearGradient>
-                    </defs>
-                </svg>
-            `;
+            const svgNs = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNs, 'svg');
+            svg.setAttribute('viewBox', '0 0 134 130');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('style', 'display:block;width:100%;height:100%;');
+
+            const firstPath = document.createElementNS(svgNs, 'path');
+            firstPath.setAttribute(
+                'd',
+                'M117.646 45.2406L133.817 107.179C134.569 110.018 132.939 112.341 130.181 112.341H65.4969C63.8671 112.341 63.7417 103.373 65.2462 114.535L66.1238 115.18C69.3835 117.89 69.0074 118.793 65.2462 117.245L33.4042 104.34C30.0191 102.92 30.0191 101.888 33.2789 101.888H72.3925C77.9089 97.2418 81.1687 91.5636 79.7896 91.5636L67.7536 45.1115C67.0014 42.2724 68.6313 39.9495 71.3895 39.9495H111.506C114.136 40.0785 117.02 42.4014 117.646 45.2406Z'
+            );
+            firstPath.setAttribute('fill', 'url(#spt-steamsets-gradient)');
+
+            const secondPath = document.createElementNS(svgNs, 'path');
+            secondPath.setAttribute(
+                'd',
+                'M16.3536 85.7563L.183 23.821C-.569 20.982 1.061 18.659 3.819 18.659H68.506C70.136 16.465 70.261 17.627 68.757 16.465L67.879 15.82C64.62 13.11 64.996 12.207 68.757 13.755L100.599 26.66C103.984 28.08 103.984 29.112 100.724 29.112H61.736C56.22 33.758 52.96 39.436 54.339 39.436L66.375 85.889C67.127 88.728 65.497 91.051 62.739 91.051H22.622C19.864 90.918 16.981 88.595 16.354 85.756Z'
+            );
+            secondPath.setAttribute('fill', 'url(#spt-steamsets-gradient)');
+
+            const defs = document.createElementNS(svgNs, 'defs');
+            const gradient = document.createElementNS(svgNs, 'linearGradient');
+            gradient.setAttribute('id', 'spt-steamsets-gradient');
+            gradient.setAttribute('x1', '0');
+            gradient.setAttribute('y1', '18.441');
+            gradient.setAttribute('x2', '133.051');
+            gradient.setAttribute('y2', '112.649');
+            gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+
+            const startStop = document.createElementNS(svgNs, 'stop');
+            startStop.setAttribute('stop-color', '#7652C9');
+            const endStop = document.createElementNS(svgNs, 'stop');
+            endStop.setAttribute('offset', '1');
+            endStop.setAttribute('stop-color', '#B263EC');
+
+            gradient.append(startStop, endStop);
+            defs.appendChild(gradient);
+            svg.append(firstPath, secondPath, defs);
+            icon.appendChild(svg);
 
             const copy = document.createElement('span');
 
@@ -3797,7 +3851,9 @@
             toggle.setAttribute('aria-pressed', 'false');
             toggle.tabIndex = 0;
 
-            toggle.innerHTML = '<span>Show only drops remaining</span>';
+            const toggleLabel = document.createElement('span');
+            toggleLabel.textContent = 'Show only drops remaining';
+            toggle.appendChild(toggleLabel);
 
             const craftStatus = document.createElement('span');
             craftStatus.id = 'spt-auto-craft-status';
