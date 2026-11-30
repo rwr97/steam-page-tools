@@ -316,6 +316,7 @@ async function validateContentSource() {
     );
 
     for (const forbidden of [
+        '.innerHTML',
         '==UserScript==',
         '@updateURL',
         '@downloadURL',
