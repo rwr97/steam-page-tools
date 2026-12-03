@@ -108,9 +108,8 @@ Bundle rows are not supported. When a game has multiple purchase options, the ca
 
 ## Downloads
 
-Releases: https://github.com/rwr97/steam-page-tools/releases
-
-Firefox build: https://addons.mozilla.org/en-US/firefox/addon/steam-page-tools/
+#### [Releases](https://github.com/rwr97/steam-page-tools/releases)
+#### [Firefox Add-on](https://addons.mozilla.org/en-US/firefox/addon/steam-page-tools/)
 
 ## Where it runs
 
