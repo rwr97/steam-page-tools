@@ -2,6 +2,18 @@
 
 All notable changes to the browser-extension edition are documented here.
 
+## 1.4.8 - 2026-12-09
+
+### Fixed
+
+- Keep the mouse cursor normal during friends-page group invitations so a
+  0-second delay no longer flashes a busy/loading cursor on every invite.
+
+### Changed
+
+- Group invitation dialogs include a delay control (seconds). `0` sends the
+  next invite immediately without a countdown wait.
+
 ## 1.4.7 - 2026-12-09
 
 ### Fixed

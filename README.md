@@ -56,7 +56,7 @@ On the signed-in user's friends page:
 - Invite selected friends to a group returned by Steam's own group-invite picker. Group invitations are available only on your own friends page and require a separate confirmation.
 - Follow live posted, skipped, and failed counts, progress, and the current profile.
 - Wait three seconds between comments, skip profiles that do not allow comments, wait 20 seconds after other failures before continuing, and retry bounded cooldown responses after a randomized 10-to-15-second delay (or Steam's longer `Retry-After` value).
-- Send group invitations one at a time with a three-second delay, including after ordinary failures; report duplicates, stop on Steam cooldowns, and stop safely after the current request.
+- Send group invitations one at a time with a configurable delay (default three seconds; `0` is allowed and keeps the cursor quiet), including after ordinary failures; report duplicates, stop on Steam cooldowns, and stop safely after the current request.
 - Stop safely after the current request and prevent duplicate runs across Steam tabs.
 
 The extension asks for confirmation before a run begins. Comment and invitation recipient selections are saved separately on Steam and restored for their next respective run. Comments already posted remain on the recipient profiles if a run is stopped.

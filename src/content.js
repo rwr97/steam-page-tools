@@ -52,6 +52,28 @@
         return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
+    // Steam pages sometimes leave a wait/progress cursor after AJAX-style work.
+    // Group invites can fire many requests; clear that so a 0s delay stays usable.
+    function clearBusyCursor() {
+        try {
+            const targets = [document.documentElement, document.body];
+
+            for (const target of targets) {
+                if (!target?.style) {
+                    continue;
+                }
+
+                const cursor = String(target.style.cursor || '').toLowerCase();
+
+                if (cursor === 'wait' || cursor === 'progress') {
+                    target.style.cursor = '';
+                }
+            }
+        } catch {
+            // Ignore cursor cleanup failures.
+        }
+    }
+
     function getSessionId() {
         if (window.g_sessionID) {
             return window.g_sessionID;
@@ -1196,6 +1218,7 @@
                 );
             }
 
+            clearBusyCursor();
             return [...groups.values()];
         }
 
@@ -1347,6 +1370,7 @@
                     `Could not load your Steam groups: ${err.message}`
                 );
             } finally {
+                clearBusyCursor();
                 button.disabled = false;
                 label.textContent = 'Invite to group';
             }
@@ -1415,8 +1439,9 @@
 
             pace.className = 'spt-friends-comment-note';
             pace.textContent = isInvite
-                ? 'Invitations are sent one at a time with a 3-second delay. ' +
-                    'Steam may limit invitations.'
+                ? 'Invitations are sent one at a time. Choose a delay between ' +
+                    'invites (0 sends the next invite immediately). Steam may ' +
+                    'limit invitations.'
                 : 'There is a 3-second delay between comments. Profiles that ' +
                     'do not accept comments are skipped automatically.';
 
@@ -1593,6 +1618,33 @@
             groupControl.appendChild(groupLabel);
             groupControl.appendChild(groupSelect);
 
+            const delayControl = document.createElement('div');
+
+            delayControl.className = 'spt-friends-delay-control';
+            delayControl.hidden = !isInvite;
+
+            const delayLabel = document.createElement('label');
+
+            delayLabel.htmlFor = 'spt-friends-invite-delay';
+            delayLabel.textContent = 'Delay between invites (seconds)';
+
+            const delayInput = document.createElement('input');
+
+            delayInput.id = 'spt-friends-invite-delay';
+            delayInput.className = 'spt-friends-delay-input';
+            delayInput.type = 'number';
+            delayInput.min = '0';
+            delayInput.max = '60';
+            delayInput.step = '1';
+            delayInput.value = '3';
+            delayInput.setAttribute(
+                'aria-label',
+                'Delay between invites in seconds'
+            );
+
+            delayControl.appendChild(delayLabel);
+            delayControl.appendChild(delayInput);
+
             let textarea;
             let characterCount;
             if (!isInvite) {
@@ -1659,6 +1711,7 @@
             content.appendChild(pace);
             content.appendChild(selector);
             content.appendChild(groupControl);
+            content.appendChild(delayControl);
             if (!isInvite) {
                 content.appendChild(textarea);
                 content.appendChild(characterCount);
@@ -1752,10 +1805,21 @@
                 selectShownButton.disabled = true;
                 clearShownButton.disabled = true;
                 groupSelect.disabled = true;
+                delayInput.disabled = true;
 
                 friendOptions.forEach((option) => {
                     option.checkbox.disabled = true;
                 });
+            }
+
+            function readInviteDelayMs() {
+                const seconds = Number.parseInt(delayInput.value, 10);
+
+                if (!Number.isFinite(seconds) || seconds < 0) {
+                    return COMMENT_DELAY_MS;
+                }
+
+                return Math.min(seconds, 60) * 1000;
             }
 
             function closeDialog() {
@@ -1794,6 +1858,11 @@
             }
 
             async function waitWithStatus(milliseconds, label) {
+                if (!Number.isFinite(milliseconds) || milliseconds <= 0) {
+                    clearBusyCursor();
+                    return !stopRequested;
+                }
+
                 const endTime = Date.now() + milliseconds;
 
                 while (!stopRequested && Date.now() < endTime) {
@@ -1805,6 +1874,7 @@
                     await sleep(Math.min(1000, endTime - Date.now()));
                 }
 
+                clearBusyCursor();
                 return !stopRequested;
             }
 
@@ -1885,6 +1955,13 @@
                 closeButton.disabled = true;
                 stopButton.hidden = false;
                 progress.hidden = false;
+                if (isInvite) {
+                    overlay.classList.add('spt-friends-silent-cursor');
+                }
+
+                const inviteDelayMs = isInvite
+                    ? readInviteDelayMs()
+                    : COMMENT_DELAY_MS;
 
                 let posted = 0;
                 let skipped = 0;
@@ -1893,6 +1970,7 @@
                 let stoppedForCooldown = false;
 
                 setCounters(posted, skipped, failed);
+                clearBusyCursor();
 
                 try {
                     for (
@@ -1924,6 +2002,7 @@
                                         selectedGroup.groupId,
                                         sessionid
                                     );
+                                    clearBusyCursor();
 
                                     if (result.duplicate) {
                                         skipped += 1;
@@ -1940,6 +2019,7 @@
                                 }
                                 handled = true;
                             } catch (err) {
+                                clearBusyCursor();
                                 console.error(
                                     isInvite
                                         ? 'Steam Page Tools: failed to invite friend to group'
@@ -2012,20 +2092,30 @@
                             !stopRequested &&
                             index < selectedFriends.length - 1
                         ) {
-                            await waitWithStatus(
-                                failedRequest
-                                    ? isInvite
-                                        ? COMMENT_DELAY_MS
-                                        : FAILURE_DELAY_MS
-                                    : COMMENT_DELAY_MS,
-                                failedRequest
-                                    ? isInvite
-                                        ? `Invite failed for ${friend.name}. ` +
-                                            'Continuing with the next friend in'
-                                        : `Failed on ${friend.name}. ` +
-                                            'Continuing with the next profile in'
-                                    : 'Waiting before the next profile:'
-                            );
+                            const pauseMs = failedRequest
+                                ? isInvite
+                                    ? inviteDelayMs
+                                    : FAILURE_DELAY_MS
+                                : isInvite
+                                    ? inviteDelayMs
+                                    : COMMENT_DELAY_MS;
+
+                            if (pauseMs > 0) {
+                                await waitWithStatus(
+                                    pauseMs,
+                                    failedRequest
+                                        ? isInvite
+                                            ? `Invite failed for ${friend.name}. ` +
+                                                'Continuing with the next friend in'
+                                            : `Failed on ${friend.name}. ` +
+                                                'Continuing with the next profile in'
+                                        : isInvite
+                                            ? 'Waiting before the next invite:'
+                                            : 'Waiting before the next profile:'
+                                );
+                            } else {
+                                clearBusyCursor();
+                            }
                         }
                     }
 
@@ -2052,6 +2142,8 @@
                 } finally {
                     releaseCommentLock();
                     running = false;
+                    overlay.classList.remove('spt-friends-silent-cursor');
+                    clearBusyCursor();
                     stopButton.hidden = true;
                     closeButton.disabled = false;
                     cancelButton.hidden = false;
@@ -2377,6 +2469,46 @@
 
                 .spt-friends-group-select:disabled {
                     opacity: 0.65;
+                }
+
+                .spt-friends-delay-control {
+                    display: grid;
+                    gap: 6px;
+                    margin-top: 12px;
+                    color: #c7d5e0;
+                    font-size: 12px;
+                }
+
+                .spt-friends-delay-control[hidden] {
+                    display: none;
+                }
+
+                .spt-friends-delay-input {
+                    box-sizing: border-box;
+                    width: 100%;
+                    max-width: 120px;
+                    min-height: 32px;
+                    padding: 5px 8px;
+                    color: #d6d7d8;
+                    background: #222b35;
+                    border: 1px solid #000000;
+                    border-radius: 2px;
+                    box-shadow: inset 0 0 4px #000000;
+                    font: 13px/1.4 "Motiva Sans", Arial, sans-serif;
+                }
+
+                .spt-friends-delay-input:focus {
+                    border-color: #67c1f1;
+                    outline: 0;
+                }
+
+                .spt-friends-delay-input:disabled {
+                    opacity: 0.65;
+                }
+
+                .spt-friends-silent-cursor,
+                .spt-friends-silent-cursor * {
+                    cursor: default !important;
                 }
 
                 #spt-friends-comment-text {
