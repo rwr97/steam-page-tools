@@ -82,7 +82,7 @@ Bulk selling and conversion to Gems are available only for the signed-in user's 
 
 <img width="750" alt="image" src="https://github.com/user-attachments/assets/3709c9d0-11ff-405b-9d8a-3cc284d859c7" />
 
-On the Steam Community Market home page (`https://steamcommunity.com/market/`):
+On the Steam Community Market home page (`https://steamcommunity.com/market/`) and Active Listings page (`https://steamcommunity.com/market/activelistings`):
 
 - Add selection checkboxes to each active listing row and a `Select all shown` control with a live selection counter.
 - Bulk cancel and remove selected listings from the Market with confirmation, polite pacing, 429 rate-limit backoff, and a safe stop control.
