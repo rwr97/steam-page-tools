@@ -2,6 +2,14 @@
 
 All notable changes to the browser-extension edition are documented here.
 
+## 1.4.7 - 2026-12-09
+
+### Fixed
+
+- Restore market listing checkboxes on the rebuilt Steam Community Market home
+  page and Active Listings page after Steam replaced the text Modify control
+  with an icon-only edit button.
+
 ## 1.4.6 - 2026-11-27
 
 ### Fixed

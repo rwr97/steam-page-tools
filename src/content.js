@@ -5849,31 +5849,96 @@
             return null;
         }
 
+        function looksLikeReactListingActionButton(button) {
+            if (!button || button.tagName !== 'BUTTON') {
+                return false;
+            }
+            if (button.closest(
+                '#spt-market-toolbar, .spt-market-checkbox-container, .spt-market-modal-overlay'
+            )) {
+                return false;
+            }
+
+            const text = button.textContent.trim().toLowerCase();
+            // Legacy rows used a text "Modify" button. The rebuilt market UI uses
+            // an icon-only pencil/cancel control labeled via title/aria-label.
+            return (
+                text === 'modify' ||
+                text === 'cancel' ||
+                Boolean(button.querySelector('svg')) ||
+                Boolean(button.getAttribute('title')) ||
+                Boolean(button.getAttribute('aria-label'))
+            );
+        }
+
+        function collectReactListingActionButtons(root = document) {
+            const buttons = [];
+            const seenListingIds = new Set();
+
+            for (const button of root.querySelectorAll('button')) {
+                if (!looksLikeReactListingActionButton(button)) {
+                    continue;
+                }
+
+                const activeListing = readReactActiveListing(button);
+                const listingId = String(
+                    activeListing?.listing?.listingid || ''
+                );
+                if (!/^\d+$/.test(listingId) || seenListingIds.has(listingId)) {
+                    continue;
+                }
+
+                seenListingIds.add(listingId);
+                buttons.push(button);
+            }
+
+            return buttons;
+        }
+
         function findReactListingRow(button) {
+            const targetListingId = String(
+                readReactActiveListing(button)?.listing?.listingid || ''
+            );
+            if (!/^\d+$/.test(targetListingId)) {
+                return null;
+            }
+
+            let best = null;
             for (
                 let candidate = button.parentElement;
                 candidate && candidate !== document.body;
                 candidate = candidate.parentElement
             ) {
-                const modifyButtons = [
-                    ...candidate.querySelectorAll('button'),
-                ].filter((element) => (
-                    element.textContent.trim().toLowerCase() === 'modify'
-                ));
-
-                if (modifyButtons.length > 1) {
-                    return null;
+                if (!candidate || candidate.nodeType !== 1) {
+                    continue;
+                }
+                if (!candidate.querySelector('img')) {
+                    continue;
                 }
 
-                if (
-                    modifyButtons.length === 1 &&
-                    candidate.children.length >= 3
-                ) {
-                    return candidate;
+                const listingIds = new Set();
+                for (const el of candidate.querySelectorAll('button')) {
+                    const listingId = String(
+                        readReactActiveListing(el)?.listing?.listingid || ''
+                    );
+                    if (/^\d+$/.test(listingId)) {
+                        listingIds.add(listingId);
+                    }
+                }
+
+                if (listingIds.size === 1 && listingIds.has(targetListingId)) {
+                    best = candidate;
+                    // Prefer the full desktop row (name + date + price + action)
+                    // over a tighter mobile name-block that only wraps the icon.
+                    if (candidate.children.length >= 3) {
+                        return candidate;
+                    }
+                } else if (listingIds.size > 1) {
+                    break;
                 }
             }
 
-            return null;
+            return best;
         }
 
         function minorToInput(minor) {
@@ -5900,12 +5965,37 @@
                     activeDescription.name ||
                     `Listing ${activeListingRecord.listingid}`
                 );
+                const sellerNetMinor = Number.parseInt(
+                    activeListingRecord.price ??
+                    activeListingRecord.price_per_unit ??
+                    activeListingRecord.original_price_per_unit ??
+                    '',
+                    10
+                );
+                const steamFeeMinor = Number.parseInt(
+                    activeListingRecord.steam_fee ??
+                    activeListingRecord.steam_fee_per_unit ??
+                    '0',
+                    10
+                ) || 0;
+                const publisherFeeMinor = Number.parseInt(
+                    activeListingRecord.publisher_fee ??
+                    activeListingRecord.publisher_fee_per_unit ??
+                    '0',
+                    10
+                ) || 0;
+                const buyerMinorFromListing = Number.isFinite(sellerNetMinor)
+                    ? sellerNetMinor + steamFeeMinor + publisherFeeMinor
+                    : 0;
                 const priceText = [...row.children]
                     .map((cell) => cell.textContent.trim())
                     .find((text) => (
                         /(?:[$€£¥₹₩₽₺₫₴₪฿₱]\s*\d|\d[\d.,]*\s*(?:USD|EUR|GBP|CAD|AUD|JPY|CNY|INR|KRW)\b)/i
                             .test(text)
                     )) || '';
+                const currentPriceMinor = buyerMinorFromListing ||
+                    parseInputToMinor(priceText) ||
+                    0;
                 const image = row.querySelector('img');
                 const iconHash = String(activeDescription.icon_url || '');
                 const iconUrl = /^[A-Za-z0-9_-]+$/.test(iconHash)
@@ -5931,7 +6021,7 @@
                         activeDescription.classid || asset.classid || ''
                     ),
                     contextId: String(asset.contextid || ''),
-                    currentPriceMinor: parseInputToMinor(priceText) || 0,
+                    currentPriceMinor,
                     gameName: '',
                     iconUrl,
                     instanceId: String(
@@ -5944,7 +6034,7 @@
                         activeDescription.market_hash_name || name
                     ),
                     name,
-                    priceText,
+                    priceText: priceText || String(currentPriceMinor || ''),
                     row,
                 };
 
@@ -6048,7 +6138,7 @@
 
         function decorateRow(listing) {
             const image = listing.row.querySelector(
-                '.market_listing_item_img, img[src*="economy/image"]'
+                '.market_listing_item_img, img[src*="economy/image"], img'
             );
             const imageBlock = listing.row.querySelector(
                 '.market_listing_item_img_container'
@@ -6145,14 +6235,8 @@
                 }
             }
 
-            const modifyButtons = [...document.querySelectorAll('button')]
-                .filter((button) => (
-                    button.textContent.trim().toLowerCase() === 'modify'
-                ));
-
-            for (const button of modifyButtons) {
+            for (const button of collectReactListingActionButtons()) {
                 const activeListing = readReactActiveListing(button);
-
                 if (!activeListing) {
                     continue;
                 }
@@ -6194,13 +6278,15 @@
                 return toolbar;
             }
 
+            const firstReactRow = getVisibleListings()[0]?.row;
             const targetSection =
                 document.querySelector('#tabContentsMyListings .my_listing_section') ||
                 document.querySelector('#tabContentsMyActiveMarketListingsTable') ||
                 document.querySelector('#tabContentsMyActiveMarketListingsRows') ||
                 document.querySelector('#tabContentsMyActiveMarketListings') ||
                 document.querySelector('#tabContentsMyListings') ||
-                getVisibleListings()[0]?.row?.parentElement;
+                firstReactRow?.parentElement ||
+                firstReactRow;
 
             if (!targetSection) {
                 return null;
@@ -7481,20 +7567,25 @@
             );
         }
 
-        function attachObserver() {
-            if (observer) {
-                observer.disconnect();
-                observer = null;
-            }
-
-            const target =
+        function resolveObserverTarget(preferredParent = null) {
+            return (
                 document.getElementById('tabContentsMyListings') ||
                 document.getElementById('tabContentsMyActiveMarketListingsRows') ||
                 document.getElementById('tabContentsMyActiveMarketListingsTable') ||
                 document.getElementById('tabContentsMyActiveMarketListings') ||
                 document.querySelector('.my_listing_section') ||
-                document.body;
+                preferredParent ||
+                document.body
+            );
+        }
 
+        function attachObserver(preferredParent = null) {
+            if (observer) {
+                observer.disconnect();
+                observer = null;
+            }
+
+            const target = resolveObserverTarget(preferredParent);
             if (!target) {
                 return false;
             }
@@ -7523,14 +7614,27 @@
         attachObserver();
 
         let scanCount = 0;
+        let sawListings = false;
         scanTimer = setInterval(() => {
             scanCount += 1;
             if (!observer) {
                 attachObserver();
             }
             syncListings();
-            if (document.getElementById('spt-market-toolbar') || scanCount >= 20) {
+            const visible = getVisibleListings();
+            if (visible.length > 0) {
+                if (!sawListings) {
+                    sawListings = true;
+                    // Re-bind closer to the React listing container once it exists.
+                    attachObserver(visible[0]?.row?.parentElement || null);
+                }
+            }
+            // Keep polling longer on the rebuilt market pages: listings can hydrate
+            // after expand/navigation, and the home page section may appear late.
+            if ((sawListings && document.getElementById('spt-market-toolbar')) ||
+                scanCount >= 80) {
                 clearInterval(scanTimer);
+                scanTimer = null;
             }
         }, 300);
     }
