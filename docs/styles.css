@@ -129,8 +129,8 @@ a:hover {
   align-items: center;
   gap: 0.65rem;
   text-decoration: none;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
 .top-brand img {
@@ -142,7 +142,7 @@ a:hover {
 .top-nav {
   display: flex;
   gap: 1.25rem;
-  font-size: 0.92rem;
+  font-size: 1rem;
   color: var(--ink-soft);
 }
 
