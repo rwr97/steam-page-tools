@@ -111,6 +111,12 @@ Bundle rows are not supported. When a game has multiple purchase options, the ca
 #### [Releases](https://github.com/rwr97/steam-page-tools/releases)
 #### [Firefox Add-on](https://addons.mozilla.org/en-US/firefox/addon/steam-page-tools/)
 
+## Site
+
+The project page lives in [`docs/`](docs/) and is meant for GitHub Pages
+(`Settings → Pages → Deploy from a branch → /docs`).
+Once enabled it serves at [rwr97.github.io/steam-page-tools](https://rwr97.github.io/steam-page-tools/).
+
 ## Where it runs
 
 The extension is limited to these Steam page patterns:
