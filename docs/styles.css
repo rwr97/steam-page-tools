@@ -298,14 +298,15 @@ a:hover {
 }
 
 .shot-open {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   padding: 0;
   overflow: hidden;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  background: transparent;
+  background: #0a0c0e;
   cursor: zoom-in;
   text-align: left;
 }
@@ -316,13 +317,15 @@ a:hover {
 }
 
 .shot-open img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: #0a0c0e;
+  object-fit: contain;
+  object-position: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .shot figcaption {
