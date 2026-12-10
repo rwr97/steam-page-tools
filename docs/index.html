@@ -70,73 +70,155 @@
           </p>
         </div>
 
-        <figure class="shot shot-lead">
-          <img
-            src="assets/market.png"
-            alt="Active market listings with selection checkboxes and bulk price tools"
-            width="1224"
-            height="450"
-            loading="lazy"
-          />
-          <figcaption>Active listings — select, cancel, or edit prices in bulk.</figcaption>
-        </figure>
-
-        <figure class="shot">
-          <img
-            src="assets/badges.png"
-            alt="Badge page toolbar with search, drops filter, and craft controls"
-            width="962"
-            height="110"
-            loading="lazy"
-          />
-          <figcaption>Badge search, drop filters, and paced auto-craft.</figcaption>
-        </figure>
-
-        <div class="shot-pair">
+        <div class="shot-grid">
           <figure class="shot">
-            <img
-              src="assets/friends-comments.png"
-              alt="Friends comment dialog with recipient search and selection"
-              width="677"
-              height="668"
-              loading="lazy"
-            />
-            <figcaption>Reviewed friend comments with restored selections.</figcaption>
+            <button
+              class="shot-open"
+              type="button"
+              aria-label="Open full-size screenshot: Inventory"
+              data-image-alt="Steam inventory with valuation strip and Show tools drawer"
+            >
+              <img
+                src="assets/inventory.png"
+                alt=""
+                width="955"
+                height="929"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              <span>Inventory</span>
+            </figcaption>
           </figure>
+
           <figure class="shot">
-            <img
-              src="assets/friends-groups.png"
-              alt="Group invite dialog for selected friends"
-              width="675"
-              height="586"
-              loading="lazy"
-            />
-            <figcaption>Group invites through Steam’s own picker.</figcaption>
+            <button
+              class="shot-open"
+              type="button"
+              aria-label="Open full-size screenshot: Market listings"
+              data-image-alt="Active market listings with selection checkboxes and bulk price tools"
+            >
+              <img
+                src="assets/market.png"
+                alt=""
+                width="1224"
+                height="450"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              <span>Market listings</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot">
+            <button
+              class="shot-open"
+              type="button"
+              aria-label="Open full-size screenshot: Friends comments"
+              data-image-alt="Friends comment dialog with recipient search and selection"
+            >
+              <img
+                src="assets/friends-comments.png"
+                alt=""
+                width="677"
+                height="668"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              <span>Friends comments</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot">
+            <button
+              class="shot-open"
+              type="button"
+              aria-label="Open full-size screenshot: Group invites"
+              data-image-alt="Group invite dialog for selected friends"
+            >
+              <img
+                src="assets/friends-groups.png"
+                alt=""
+                width="675"
+                height="586"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              <span>Group invites</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot">
+            <button
+              class="shot-open"
+              type="button"
+              aria-label="Open full-size screenshot: Badge tools"
+              data-image-alt="Badge page toolbar with search, drops filter, and craft controls"
+            >
+              <img
+                src="assets/badges.png"
+                alt=""
+                width="962"
+                height="110"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              <span>Badge tools</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot">
+            <button
+              class="shot-open"
+              type="button"
+              aria-label="Open full-size screenshot: Store selection"
+              data-image-alt="Steam Store search results with selection checkboxes"
+            >
+              <img
+                src="assets/store-checkboxes.png"
+                alt=""
+                width="208"
+                height="466"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              <span>Store selection</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot">
+            <button
+              class="shot-open"
+              type="button"
+              aria-label="Open full-size screenshot: Settings"
+              data-image-alt="Extension settings popup with per-feature toggles"
+            >
+              <img
+                src="assets/settings.png"
+                alt=""
+                width="359"
+                height="576"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              <span>Settings</span>
+            </figcaption>
           </figure>
         </div>
 
-        <figure class="shot">
-          <img
-            src="assets/store-checkboxes.png"
-            alt="Steam Store search results with selection checkboxes"
-            width="208"
-            height="466"
-            loading="lazy"
-            class="shot-narrow"
-          />
-          <figcaption>Store search — select several games, then cart or wishlist.</figcaption>
-        </figure>
-
-        <figure class="shot shot-settings">
-          <img
-            src="assets/settings.png"
-            alt="Extension settings popup with per-feature toggles"
-            width="359"
-            height="576"
-            loading="lazy"
-          />
-          <figcaption>Enable or disable each feature area from the toolbar popup.</figcaption>
-        </figure>
+        <dialog class="shot-viewer" aria-labelledby="shot-viewer-title" aria-modal="true">
+          <div class="shot-viewer-bar">
+            <h2 class="shot-viewer-title" id="shot-viewer-title"></h2>
+            <button class="shot-viewer-close" type="button" aria-label="Close screenshot viewer">×</button>
+          </div>
+          <img class="shot-viewer-image" alt="" />
+        </dialog>
       </section>
 
       <section class="section" id="download" aria-labelledby="download-title">
