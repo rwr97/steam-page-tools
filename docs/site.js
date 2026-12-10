@@ -8,6 +8,37 @@
     window.addEventListener("scroll", onScroll, { passive: true });
   }
 
+  const screenshotViewer = document.querySelector(".shot-viewer");
+  if (screenshotViewer) {
+    const viewerImage = screenshotViewer.querySelector(".shot-viewer-image");
+    const viewerTitle = screenshotViewer.querySelector(".shot-viewer-title");
+    const closeButton = screenshotViewer.querySelector(".shot-viewer-close");
+
+    document.querySelectorAll(".shot-open").forEach((button) => {
+      button.addEventListener("click", () => {
+        const thumbnail = button.querySelector("img");
+        const caption = button.closest("figure")?.querySelector("figcaption");
+        const title = caption?.querySelector("span");
+
+        if (!thumbnail || !viewerImage) return;
+
+        viewerImage.src = thumbnail.currentSrc || thumbnail.src;
+        viewerImage.alt =
+          button.dataset.imageAlt || "Full-size Steam Page Tools screenshot";
+        if (viewerTitle) {
+          viewerTitle.textContent = title?.textContent?.trim() || "Screenshot";
+        }
+
+        screenshotViewer.showModal();
+      });
+    });
+
+    closeButton?.addEventListener("click", () => screenshotViewer.close());
+    screenshotViewer.addEventListener("click", (event) => {
+      if (event.target === screenshotViewer) screenshotViewer.close();
+    });
+  }
+
   const releaseLabel = document.getElementById("release-label");
   const linkChrome = document.getElementById("link-chrome");
   const linkFirefox = document.getElementById("link-firefox");
