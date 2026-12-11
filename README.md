@@ -10,6 +10,27 @@ It is designed for people who manage large badge libraries, compare card-drop st
 
 > **Unofficial project:** Steam Page Tools is independent and is not affiliated with or endorsed by Valve Corporation. Steam and the Steam logo are trademarks of Valve Corporation.
 
+<nav aria-label="Page navigation">
+  <ul>
+    <li>
+      <a href="#features">Features</a>
+      <ul>
+        <li><a href="#settings-popup">Settings popup</a></li>
+        <li><a href="#profile-tools">Profile tools</a></li>
+        <li><a href="#badge-pages">Badge pages</a></li>
+        <li><a href="#friends-page">Friends page</a></li>
+        <li><a href="#steam-inventory">Steam inventory</a></li>
+        <li><a href="#steam-community-market">Steam Community Market</a></li>
+        <li><a href="#steam-store-search-results">Steam Store search results</a></li>
+      </ul>
+    </li>
+    <li><a href="#downloads">Downloads</a></li>
+    <li><a href="#where-it-runs">Where it runs</a></li>
+    <li><a href="#privacy">Privacy</a></li>
+    <li><a href="#source-and-development">Source and development</a></li>
+  </ul>
+</nav>
+
 ## Features
 
 ### Settings popup
@@ -109,12 +130,6 @@ Bundle rows are not supported. When a game has multiple purchase options, the ca
 ## Downloads
 
 https://rwr97.github.io/steam-page-tools/
-
-## Site
-
-The project page lives in [`docs/`](docs/) and is meant for GitHub Pages
-(`Settings → Pages → Deploy from a branch → /docs`).
-Once enabled it serves at [rwr97.github.io/steam-page-tools](https://rwr97.github.io/steam-page-tools/).
 
 ## Where it runs
 
