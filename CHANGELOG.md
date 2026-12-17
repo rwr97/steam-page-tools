@@ -2,6 +2,15 @@
 
 All notable changes to the browser-extension edition are documented here.
 
+## 1.4.8 - 2026-12-16
+
+### Fixed
+
+- Resolve the signed-in account ID from Steam's page globals, Market header,
+  login cookie, or signed-in `/my/` profile page when a source is missing.
+- Read the Steam session from page globals, cookies, or form fields, and report
+  whether the session or account ID is unavailable before starting a bulk relist.
+
 ## 1.4.7 - 2026-12-09
 
 ### Fixed

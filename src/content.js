@@ -54,12 +54,24 @@
 
     function getSessionId() {
         if (window.g_sessionID) {
-            return window.g_sessionID;
+            return String(window.g_sessionID).trim();
         }
 
         const match = document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/);
+        if (match) {
+            try {
+                return decodeURIComponent(match[1]).trim();
+            } catch {
+                return match[1].trim();
+            }
+        }
 
-        return match ? decodeURIComponent(match[1]) : null;
+        const sessionElement = document.querySelector(
+            'input[name="sessionid"], input[name="sessionID"], ' +
+            'meta[name="sessionid"]'
+        );
+        const pageValue = sessionElement?.value || sessionElement?.content || '';
+        return String(pageValue).trim() || null;
     }
 
     function bindButtonActivation(element, handler) {
@@ -5721,18 +5733,212 @@
 
         injectMarketStyles();
 
-        function getOwnerSteamId() {
-            const pageSteamId = String(
-                window.g_steamID ||
-                window.UserYou?.strSteamId ||
-                window.g_ActiveUser?.strSteamId ||
-                ''
+        function normalizeSteamId(value) {
+            if (typeof value === 'number' && !Number.isSafeInteger(value)) {
+                return '';
+            }
+            const id = String(value || '').trim();
+
+            if (/^\d{17}$/.test(id)) {
+                try {
+                    const steamId64 = BigInt(id);
+                    return steamId64 >= STEAM_ID64_ACCOUNT_BASE &&
+                        steamId64 <= STEAM_ID64_ACCOUNT_BASE + 0xffffffffn
+                        ? id
+                        : '';
+                } catch {
+                    return '';
+                }
+            }
+            if (!/^\d{1,10}$/.test(id)) {
+                return '';
+            }
+
+            try {
+                const accountId = BigInt(id);
+                if (accountId === 0n || accountId > 0xffffffffn) {
+                    return '';
+                }
+                return String(STEAM_ID64_ACCOUNT_BASE + accountId);
+            } catch {
+                return '';
+            }
+        }
+
+        function getSteamLoginOwnerId() {
+            const match = document.cookie.match(
+                /(?:^|;\s*)steamLoginSecure=([^;]+)/
             );
-            if (/^\d{17}$/.test(pageSteamId)) {
+            let cookieValue = match?.[1] || '';
+            try {
+                cookieValue = decodeURIComponent(cookieValue);
+            } catch {
+                // Use the unescaped value if the cookie is not URI-encoded.
+            }
+            return normalizeSteamId(cookieValue.split('|')[0]);
+        }
+
+        function getOwnerSteamId() {
+            for (const candidate of [
+                window.g_steamID,
+                window.UserYou?.strSteamId,
+                window.UserYou?.steamid,
+                window.g_ActiveUser?.strSteamId,
+                window.g_ActiveUser?.steamid,
+                window.g_rgProfileData?.steamid,
+                window.g_AccountID,
+            ]) {
+                const steamId = normalizeSteamId(candidate);
+                if (steamId) {
+                    return steamId;
+                }
+            }
+
+            return getOwnerSteamIdFromDocument(document, false) ||
+                getSteamLoginOwnerId();
+        }
+
+        function getOwnerSteamIdFromDocument(pageDocument, isOwnProfilePage) {
+            const headerRoots = [
+                pageDocument.getElementById('global_actions'),
+                pageDocument.getElementById('global_action_menu'),
+                pageDocument.getElementById('global_header'),
+                pageDocument.getElementById('account_pulldown')?.parentElement,
+                pageDocument.querySelector('header'),
+            ].filter(Boolean);
+
+            for (const root of headerRoots) {
+                const avatarCandidates = [
+                    ...(root.matches?.('[data-miniprofile]') ? [root] : []),
+                    ...root.querySelectorAll(
+                        '[data-miniprofile], [data-steamid], [data-steam-id], ' +
+                        '[data-accountid], [data-account-id]'
+                    ),
+                ];
+
+                for (const avatar of avatarCandidates) {
+                    for (const attribute of [
+                        'data-miniprofile',
+                        'data-steamid',
+                        'data-steam-id',
+                        'data-accountid',
+                        'data-account-id',
+                    ]) {
+                        const steamId = normalizeSteamId(
+                            avatar.getAttribute(attribute)
+                        );
+                        if (steamId) {
+                            return steamId;
+                        }
+                    }
+                }
+
+                for (const link of root.querySelectorAll('a[href*="/profiles/"]')) {
+                    const linkedSteamId = link.getAttribute('href')?.match(
+                        /\/profiles\/(\d{17})(?=\/|[?#]|$)/i
+                    )?.[1] || '';
+                    const steamId = normalizeSteamId(linkedSteamId);
+                    if (steamId) {
+                        return steamId;
+                    }
+                }
+            }
+
+            // A request to /my/ returns the signed-in user's own profile page.
+            // Its profile header is a reliable fallback when the new Market
+            // shell has removed the legacy global header and page globals.
+            if (isOwnProfilePage) {
+                const profileAvatar = pageDocument.querySelector(
+                    '.profile_header [data-miniprofile], ' +
+                    '.profile_header [data-accountid], ' +
+                    '.profile_header [data-account-id]'
+                );
+                for (const attribute of [
+                    'data-miniprofile',
+                    'data-accountid',
+                    'data-account-id',
+                ]) {
+                    const steamId = normalizeSteamId(
+                        profileAvatar?.getAttribute(attribute)
+                    );
+                    if (steamId) {
+                        return steamId;
+                    }
+                }
+            }
+
+            for (const script of pageDocument.scripts) {
+                const source = script.textContent || '';
+                const directId = source.match(
+                    /\bg_steamID\s*=\s*["']?(\d{17})/i
+                )?.[1] || '';
+                const normalizedDirectId = normalizeSteamId(directId);
+                if (normalizedDirectId) {
+                    return normalizedDirectId;
+                }
+
+                const profileData = source.match(
+                    /\bg_rgProfileData\s*=\s*({[\s\S]*?});/i
+                )?.[1] || '';
+                const profileId = profileData.match(
+                    /["']steamid["']\s*:\s*["']?(\d{17})/i
+                )?.[1] || '';
+                const normalizedProfileId = normalizeSteamId(profileId);
+                if (normalizedProfileId) {
+                    return normalizedProfileId;
+                }
+            }
+
+            return '';
+        }
+
+        async function resolveOwnerSteamId() {
+            const pageSteamId = getOwnerSteamId();
+            if (pageSteamId) {
                 return pageSteamId;
             }
-            const match = document.cookie.match(/(?:^|;\s*)steamLoginSecure=(\d{17})/);
-            return match ? match[1] : '';
+
+            try {
+                const profileUrl = requirePinnedSteamUrl(
+                    '/my/',
+                    STEAM_COMMUNITY_ORIGIN
+                );
+                const response = await fetch(profileUrl.toString(), {
+                    credentials: 'include',
+                    headers: { Accept: 'text/html' },
+                });
+                requirePinnedSteamResponseUrl(
+                    response,
+                    STEAM_COMMUNITY_ORIGIN,
+                    profileUrl.toString()
+                );
+                if (!response.ok) {
+                    return '';
+                }
+
+                const profileDocument = new DOMParser().parseFromString(
+                    await response.text(),
+                    'text/html'
+                );
+                const profileSteamId = getOwnerSteamIdFromDocument(
+                    profileDocument,
+                    true
+                );
+                if (profileSteamId) {
+                    return profileSteamId;
+                }
+                const finalProfileId = new URL(response.url).pathname.match(
+                    /^\/profiles\/(\d{17})(?:\/|$)/i
+                )?.[1] || '';
+                const normalizedFinalProfileId = normalizeSteamId(finalProfileId);
+                if (normalizedFinalProfileId) {
+                    return normalizedFinalProfileId;
+                }
+            } catch {
+                // The page globals, header, or login cookie remain the
+                // preferred local sources when Steam's profile fetch fails.
+            }
+            return getSteamLoginOwnerId();
         }
 
         function getWalletData() {
@@ -6946,10 +7152,15 @@
 
         async function executeBulkRelist(items, proposedPrices) {
             const sessionId = getSessionId();
-            const ownerSteamId = getOwnerSteamId();
 
-            if (!sessionId || !ownerSteamId) {
-                window.alert('Could not verify your Steam session or account ID. Please reload the page.');
+            if (!sessionId) {
+                window.alert('Could not verify your Steam session. Please sign in and try again.');
+                return;
+            }
+
+            const ownerSteamId = await resolveOwnerSteamId();
+            if (!ownerSteamId) {
+                window.alert('Could not read your Steam account ID from the Market page. Please sign in and try again.');
                 return;
             }
 
