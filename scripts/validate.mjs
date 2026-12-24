@@ -34,6 +34,8 @@ const executableUrlAllowlist = new Set([
 ]);
 const matches = [
     'https://steamcommunity.com/my/friends*',
+    'https://steamcommunity.com/groups/*',
+    'https://steamcommunity.com/gid/*',
     'https://steamcommunity.com/market/*',
     'https://steamcommunity.com/id/*',
     'https://steamcommunity.com/profiles/*',
@@ -53,6 +55,8 @@ const action = {
 };
 const settingsMatches = [
     'https://steamcommunity.com/my/friends*',
+    'https://steamcommunity.com/groups/*',
+    'https://steamcommunity.com/gid/*',
     'https://steamcommunity.com/my/inventory*',
     'https://steamcommunity.com/market/*',
     'https://steamcommunity.com/id/*',

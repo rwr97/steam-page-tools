@@ -812,10 +812,13 @@
 
     // Friends page tools.
     function initFriendsPageTools() {
-        if (
-            !/^\/(?:my\/friends|id\/[^/]+\/friends|profiles\/\d+\/friends)\/?$/i
-                .test(location.pathname)
-        ) {
+        const isFriendsPage =
+            /^\/(?:my\/friends|id\/[^/]+\/friends|profiles\/\d+\/friends)\/?$/i
+                .test(location.pathname);
+        const isGroupPage = /^\/(?:groups|gid)\/[^/]+\/?$/i
+            .test(location.pathname);
+
+        if (!isFriendsPage && !isGroupPage) {
             return;
         }
 
@@ -833,8 +836,25 @@
             `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         let lockHeartbeat = null;
         let stopRequested = false;
+        let currentAction = 'comment';
 
         injectFriendsCommentStyles();
+
+        if (isGroupPage) {
+            let groupButtonAttempts = 0;
+            const groupButtonInterval = setInterval(() => {
+                groupButtonAttempts += 1;
+
+                if (
+                    addGroupInviteButton() ||
+                    groupButtonAttempts >= 40
+                ) {
+                    clearInterval(groupButtonInterval);
+                }
+            }, 250);
+
+            return;
+        }
 
         let scanAttempts = 0;
         const scanInterval = setInterval(() => {
@@ -852,10 +872,10 @@
             }
         }, 250);
 
-        function getFriends() {
+        function getFriends(root = document) {
             const friends = new Map();
 
-            document
+            root
                 .querySelectorAll('.friend_block_v2[data-steamid]')
                 .forEach((row) => {
                     const steamid = row.dataset.steamid;
@@ -1125,6 +1145,133 @@
             return /^\d{17}$/.test(steamid) ? steamid : '';
         }
 
+        function getCurrentGroupTarget() {
+            const groupPath = location.pathname.match(
+                /^\/(?:groups|gid)\/([^/]+)\/?$/i
+            );
+            const identifier = groupPath?.[1] || '';
+            const pageGroup = window.g_rgGroupData || {};
+            const groupHeader = document.querySelector(
+                '.grouppage_header, .grouppage_header_ctn'
+            );
+            const groupElement = groupHeader?.querySelector(
+                '[data-groupid], [data-groupid64]'
+            ) || document.querySelector(
+                '[data-groupid], [data-groupid64]'
+            ) || [...document.querySelectorAll('input[name]')].find(
+                (input) => /^(?:groupid|group_id|clanid)$/i.test(input.name)
+            );
+            const groupIds = [
+                identifier,
+                window.g_groupID,
+                window.g_groupid,
+                groupElement?.dataset.groupid,
+                groupElement?.dataset.groupid64,
+                groupElement?.value,
+                pageGroup.groupID,
+                pageGroup.groupId,
+                pageGroup.groupid,
+                pageGroup.group_id,
+                pageGroup.clanID,
+                pageGroup.clanid,
+            ].map((value) => String(value || '').trim());
+            const groupId = groupIds.find((value) => /^\d{17,20}$/.test(value)) || '';
+            const groupName = document.querySelector(
+                '.grouppage_header_name, .grouppage_header .group_name, ' +
+                '#group_name'
+            )?.textContent.replace(/\s+/g, ' ').trim() || '';
+
+            return {
+                groupId,
+                identifier: identifier.toLocaleLowerCase(),
+                name: normalizeGroupName(groupName),
+            };
+        }
+
+        function normalizeGroupName(value) {
+            return String(value || '')
+                .normalize('NFKD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLocaleLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function getGroupVanity(element) {
+            const link = element.matches('a[href]')
+                ? element
+                : element.querySelector('a[href*="/groups/"], a[href*="/gid/"]');
+
+            if (!link) {
+                return '';
+            }
+
+            const url = parsePinnedSteamUrl(
+                link.href,
+                STEAM_COMMUNITY_ORIGIN
+            );
+            const match = url?.pathname.match(
+                /^\/(?:groups|gid)\/([^/]+)/i
+            );
+
+            return match?.[1].toLocaleLowerCase() || '';
+        }
+
+        function findCurrentGroupId(groups) {
+            const target = getCurrentGroupTarget();
+            const matchingGroup = groups.find(
+                (group) => target.groupId && group.groupId === target.groupId
+            ) || groups.find(
+                (group) => target.identifier && group.vanity === target.identifier
+            ) || groups.find(
+                (group) => target.name &&
+                    normalizeGroupName(group.name) === target.name
+            );
+
+            return matchingGroup?.groupId || '';
+        }
+
+        async function loadFriendsForInvite() {
+            const currentFriends = getFriends();
+
+            if (currentFriends.length) {
+                return currentFriends;
+            }
+
+            const friendsUrl = requirePinnedSteamUrl(
+                '/my/friends',
+                STEAM_COMMUNITY_ORIGIN
+            );
+            const response = await fetch(friendsUrl, {
+                credentials: 'include',
+                headers: { Accept: 'text/html' },
+            });
+
+            requirePinnedSteamResponseUrl(
+                response,
+                STEAM_COMMUNITY_ORIGIN,
+                friendsUrl
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Steam returned HTTP ${response.status} while loading friends.`
+                );
+            }
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const friends = getFriends(doc);
+
+            if (!friends.length) {
+                throw new Error(
+                    'Steam did not return a friends list. Make sure you are signed in.'
+                );
+            }
+
+            return friends;
+        }
+
         function isOwnFriendsPage() {
             const currentSteamId = getSignedInSteamId();
 
@@ -1148,9 +1295,9 @@
         async function loadInviteGroups() {
             const steamid = getSignedInSteamId();
 
-            if (!steamid || !isOwnFriendsPage()) {
+            if (!steamid) {
                 throw new Error(
-                    'Group invitations are available only on your own friends page.'
+                    'Sign in to Steam to invite friends to a group.'
                 );
             }
 
@@ -1199,6 +1346,7 @@
                 groups.set(groupId, {
                     groupId,
                     name: name || `Steam group ${groupId}`,
+                    vanity: getGroupVanity(element),
                 });
             });
 
@@ -1339,17 +1487,145 @@
             }
         }
 
+        function findGroupJoinAction(groupHeader) {
+            const joinButton = [...groupHeader.querySelectorAll(
+                '#join_group_button, #group_join_button, ' +
+                '.btn_green_white_innerfade, .btnv6_green_hoverfade'
+            )].find((element) => (
+                element.id !== 'spt-group-invite-button' &&
+                isVisibleGroupAction(element)
+            ));
+
+            if (joinButton) {
+                return joinButton;
+            }
+
+            const joinContainer = groupHeader.querySelector(
+                '.grouppage_join_button'
+            );
+            const nestedAction = joinContainer?.querySelector(
+                'a, button, [role="button"]'
+            );
+
+            if (nestedAction && isVisibleGroupAction(nestedAction)) {
+                return nestedAction;
+            }
+
+            if (joinContainer && isVisibleGroupAction(joinContainer)) {
+                return joinContainer;
+            }
+
+            return [...groupHeader.querySelectorAll('a, button, [role="button"]')]
+                .find((element) => isVisibleGroupAction(element) &&
+                    /\b(join|request)\b/i.test(
+                        `${element.id} ${element.className} ${element.textContent}`
+                    )) || null;
+        }
+
+        function findGroupLeaveAction() {
+            return [...document.querySelectorAll('a, button, [role="button"]')]
+                .find((element) => isVisibleGroupAction(element) &&
+                    /leave[\s_-]*group/i.test(
+                        `${element.id} ${element.className} ` +
+                        `${element.getAttribute('href') || ''} ` +
+                        element.textContent
+                    )) || null;
+        }
+
+        function isVisibleGroupAction(element) {
+            return !element.hidden &&
+                getComputedStyle(element).display !== 'none' &&
+                getComputedStyle(element).visibility !== 'hidden' &&
+                element.getClientRects().length > 0;
+        }
+
+        function hasGroupMembershipFlag() {
+            const groupData = window.g_rgGroupData || {};
+            const value = groupData.isMember ?? groupData.is_member ??
+                groupData.bMember ?? groupData.member;
+
+            return value === true || value === 1 || value === '1';
+        }
+
+        function addGroupInviteButton() {
+            const existingButton = document.querySelector(
+                '#spt-group-invite-button'
+            );
+            const groupHeader = document.querySelector(
+                '.grouppage_header, .grouppage_header_ctn'
+            );
+
+            if (!groupHeader) {
+                return false;
+            }
+
+            const joinAction = findGroupJoinAction(groupHeader);
+
+            if (joinAction) {
+                existingButton?.remove();
+                return true;
+            }
+
+            const leaveAction = findGroupLeaveAction();
+
+            if (!leaveAction && !hasGroupMembershipFlag()) {
+                return false;
+            }
+
+            const button = existingButton || document.createElement('button');
+
+            if (!existingButton) {
+                button.id = 'spt-group-invite-button';
+                button.type = 'button';
+                button.addEventListener('click', openFriendsInviteDialog);
+            }
+
+            button.className = 'btn_green_white_innerfade btn_medium';
+            button.title = 'Invite friends to this Steam group';
+
+            let label = button.querySelector('span');
+
+            if (!label) {
+                label = document.createElement('span');
+                button.appendChild(label);
+            }
+
+            label.textContent = 'Invite friends';
+
+            if (getComputedStyle(groupHeader).position === 'static') {
+                groupHeader.style.position = 'relative';
+            }
+
+            groupHeader.appendChild(button);
+
+            return true;
+        }
+
         async function openFriendsInviteDialog(event) {
             const button = event.currentTarget;
             const label = button.querySelector('span');
+            const defaultLabel = button.id === 'spt-group-invite-button'
+                ? 'Invite friends'
+                : 'Invite to group';
 
             button.disabled = true;
-            label.textContent = 'Loading groups...';
+            label.textContent = 'Loading...';
 
             try {
-                const groups = await loadInviteGroups();
+                const [groups, friends] = await Promise.all([
+                    loadInviteGroups(),
+                    loadFriendsForInvite(),
+                ]);
+                const defaultGroupId = isGroupPage
+                    ? findCurrentGroupId(groups)
+                    : '';
 
-                openFriendsDialog('invite', groups);
+                openFriendsDialog(
+                    'invite',
+                    groups,
+                    defaultGroupId,
+                    friends
+                );
             } catch (err) {
                 console.error(
                     'Steam Page Tools: failed to load groups for invitations',
@@ -1360,20 +1636,23 @@
                 );
             } finally {
                 button.disabled = false;
-                label.textContent = 'Invite to group';
+                label.textContent = defaultLabel;
             }
         }
 
-        let currentAction = 'comment';
-
-        function openFriendsDialog(action, inviteGroups = []) {
+        function openFriendsDialog(
+            action,
+            inviteGroups = [],
+            defaultGroupId = '',
+            friendsOverride = null
+        ) {
             if (document.querySelector('#spt-friends-comment-overlay')) {
                 return;
             }
 
             currentAction = action;
             const isInvite = action === 'invite';
-            const friends = getFriends();
+            const friends = friendsOverride || getFriends();
 
             if (!friends.length) {
                 window.alert(
@@ -1601,6 +1880,10 @@
                 option.textContent = group.name;
                 groupSelect.appendChild(option);
             });
+
+            if (defaultGroupId) {
+                groupSelect.value = defaultGroupId;
+            }
 
             groupControl.appendChild(groupLabel);
             groupControl.appendChild(groupSelect);
@@ -2141,6 +2424,14 @@
                 #spt-friends-comment-button,
                 #spt-friends-invite-button {
                     flex: 0 0 auto;
+                }
+
+                #spt-group-invite-button {
+                    position: absolute;
+                    top: calc(50% - 16px);
+                    right: 0;
+                    z-index: 2;
+                    transform: translateY(-50%);
                 }
 
                 #spt-friends-comment-overlay {
