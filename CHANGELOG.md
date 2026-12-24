@@ -2,6 +2,20 @@
 
 All notable changes to the browser-extension edition are documented here.
 
+## 1.4.9 - 2026-12-24
+
+### Added
+
+- Open the existing group-invite tool from Steam group pages, with the current
+  group selected by default and the group selector still available.
+
+### Fixed
+
+- Resolve the current Steam group from its group ID when preselecting it in the
+  invite tool.
+- Show the group-page invite button only for groups the signed-in user belongs
+  to, aligned with the group header's native join-action position.
+
 ## 1.4.8 - 2026-12-16
 
 ### Fixed
