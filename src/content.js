@@ -837,19 +837,36 @@
         let lockHeartbeat = null;
         let stopRequested = false;
         let currentAction = 'comment';
+        let groupInviteGroupsPromise = null;
 
         injectFriendsCommentStyles();
 
         if (isGroupPage) {
             let groupButtonAttempts = 0;
-            const groupButtonInterval = setInterval(() => {
+            let checkingGroupButton = false;
+            const groupButtonInterval = setInterval(async () => {
+                if (checkingGroupButton) {
+                    return;
+                }
+
+                checkingGroupButton = true;
                 groupButtonAttempts += 1;
 
-                if (
-                    addGroupInviteButton() ||
-                    groupButtonAttempts >= 40
-                ) {
+                try {
+                    if (
+                        await addGroupInviteButton() ||
+                        groupButtonAttempts >= 40
+                    ) {
+                        clearInterval(groupButtonInterval);
+                    }
+                } catch (err) {
+                    console.error(
+                        'Steam Page Tools: failed to check group invite permissions',
+                        err
+                    );
                     clearInterval(groupButtonInterval);
+                } finally {
+                    checkingGroupButton = false;
                 }
             }, 250);
 
@@ -1219,14 +1236,12 @@
 
         function findCurrentGroupId(groups) {
             const target = getCurrentGroupTarget();
-            const matchingGroup = groups.find(
-                (group) => target.groupId && group.groupId === target.groupId
-            ) || groups.find(
-                (group) => target.identifier && group.vanity === target.identifier
-            ) || groups.find(
-                (group) => target.name &&
-                    normalizeGroupName(group.name) === target.name
-            );
+            const matchingGroup = target.groupId
+                ? groups.find((group) => group.groupId === target.groupId)
+                : target.identifier
+                    ? groups.find((group) => group.vanity === target.identifier)
+                    : groups.find((group) => target.name &&
+                        normalizeGroupName(group.name) === target.name);
 
             return matchingGroup?.groupId || '';
         }
@@ -1487,67 +1502,7 @@
             }
         }
 
-        function findGroupJoinAction(groupHeader) {
-            const joinButton = [...groupHeader.querySelectorAll(
-                '#join_group_button, #group_join_button, ' +
-                '.btn_green_white_innerfade, .btnv6_green_hoverfade'
-            )].find((element) => (
-                element.id !== 'spt-group-invite-button' &&
-                isVisibleGroupAction(element)
-            ));
-
-            if (joinButton) {
-                return joinButton;
-            }
-
-            const joinContainer = groupHeader.querySelector(
-                '.grouppage_join_button'
-            );
-            const nestedAction = joinContainer?.querySelector(
-                'a, button, [role="button"]'
-            );
-
-            if (nestedAction && isVisibleGroupAction(nestedAction)) {
-                return nestedAction;
-            }
-
-            if (joinContainer && isVisibleGroupAction(joinContainer)) {
-                return joinContainer;
-            }
-
-            return [...groupHeader.querySelectorAll('a, button, [role="button"]')]
-                .find((element) => isVisibleGroupAction(element) &&
-                    /\b(join|request)\b/i.test(
-                        `${element.id} ${element.className} ${element.textContent}`
-                    )) || null;
-        }
-
-        function findGroupLeaveAction() {
-            return [...document.querySelectorAll('a, button, [role="button"]')]
-                .find((element) => isVisibleGroupAction(element) &&
-                    /leave[\s_-]*group/i.test(
-                        `${element.id} ${element.className} ` +
-                        `${element.getAttribute('href') || ''} ` +
-                        element.textContent
-                    )) || null;
-        }
-
-        function isVisibleGroupAction(element) {
-            return !element.hidden &&
-                getComputedStyle(element).display !== 'none' &&
-                getComputedStyle(element).visibility !== 'hidden' &&
-                element.getClientRects().length > 0;
-        }
-
-        function hasGroupMembershipFlag() {
-            const groupData = window.g_rgGroupData || {};
-            const value = groupData.isMember ?? groupData.is_member ??
-                groupData.bMember ?? groupData.member;
-
-            return value === true || value === 1 || value === '1';
-        }
-
-        function addGroupInviteButton() {
+        async function addGroupInviteButton() {
             const existingButton = document.querySelector(
                 '#spt-group-invite-button'
             );
@@ -1559,16 +1514,11 @@
                 return false;
             }
 
-            const joinAction = findGroupJoinAction(groupHeader);
+            groupInviteGroupsPromise ||= loadInviteGroups();
+            const groups = await groupInviteGroupsPromise;
 
-            if (joinAction) {
+            if (!findCurrentGroupId(groups)) {
                 existingButton?.remove();
-                return true;
-            }
-
-            const leaveAction = findGroupLeaveAction();
-
-            if (!leaveAction && !hasGroupMembershipFlag()) {
                 return false;
             }
 

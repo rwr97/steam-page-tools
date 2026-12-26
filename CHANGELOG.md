@@ -2,6 +2,13 @@
 
 All notable changes to the browser-extension edition are documented here.
 
+## 1.4.10 - 2026-12-26
+
+### Fixed
+
+- Show the group-page invite button only when Steam lists the current group as
+  one the signed-in user can invite friends to.
+
 ## 1.4.9 - 2026-12-24
 
 ### Added
